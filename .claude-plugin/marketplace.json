@@ -1,0 +1,16 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "cterm",
+  "description": "Marketplace for the cterm plugin: record, stream, and replay shell executions through the local cterm daemon.",
+  "owner": {
+    "name": "Maifee Ul Asad",
+    "url": "https://github.com/maifeeulasad"
+  },
+  "plugins": [
+    {
+      "name": "cterm",
+      "source": "./plugin",
+      "description": "Run and observe shell executions through the local cterm daemon so they are recorded, streamable, and replayable — without the agent holding SSH keys."
+    }
+  ]
+}
