@@ -20,6 +20,7 @@ mod register;
 mod selfcmd;
 mod service;
 mod sessions;
+mod tail;
 #[cfg(windows)]
 mod win_console;
 mod wrapper;
@@ -57,6 +58,7 @@ fn cli(args: &[String]) -> i32 {
         Some("capture") => capture::run(&layout_or_die(), &args[1..]),
         Some("execute") | Some("exec") => execute::run(&args[1..]),
         Some("sessions") => sessions::run(&args[1..]),
+        Some("tail") => tail::run(&args[1..]),
         Some("auth") => cmd_auth(&args[1..]),
         Some("update") | Some("upgrade") => cmd_update(&args[1..]),
         Some("-h") | Some("--help") | Some("help") | None => {
@@ -407,6 +409,9 @@ COMMANDS:
     sessions [--addr <url>] [--json]
         List sessions the daemon knows about (Terminal.ListSessions). Text
         output is one session per line; --json emits NDJSON rows.
+    tail [--addr <url>] [--no-replay] [--json|--quiet] <EXECUTION-ID>
+        Replay a stored execution and then follow it live if still running
+        (Terminal.StreamExecution). Mirrors the command's exit code.
     auth <enable|disable|rotate|status> [--token <t>] [--print]
         Opt-in bearer-token auth for the daemon's gRPC. Tokens live in the
         OS keyring (macOS Keychain / Windows Credential Manager / Linux
