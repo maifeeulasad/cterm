@@ -18,6 +18,7 @@ mod execute;
 mod layout;
 mod register;
 mod selfcmd;
+mod send_input;
 mod service;
 mod sessions;
 mod tail;
@@ -59,6 +60,7 @@ fn cli(args: &[String]) -> i32 {
         Some("execute") | Some("exec") => execute::run(&args[1..]),
         Some("sessions") => sessions::run(&args[1..]),
         Some("tail") => tail::run(&args[1..]),
+        Some("send-input") => send_input::run(&args[1..]),
         Some("auth") => cmd_auth(&args[1..]),
         Some("update") | Some("upgrade") => cmd_update(&args[1..]),
         Some("-h") | Some("--help") | Some("help") | None => {
@@ -412,6 +414,10 @@ COMMANDS:
     tail [--addr <url>] [--no-replay] [--json|--quiet] <EXECUTION-ID>
         Replay a stored execution and then follow it live if still running
         (Terminal.StreamExecution). Mirrors the command's exit code.
+    send-input [--addr <url>] [--raw] <EXECUTION-ID> [TEXT]
+        Write bytes to a running execution's stdin (Terminal.SendInput). On a
+        shim-wrapped shell this lands in the user's live PTY as if typed; `\r`
+        is appended by default so a line commits. Omit TEXT to read stdin.
     auth <enable|disable|rotate|status> [--token <t>] [--print]
         Opt-in bearer-token auth for the daemon's gRPC. Tokens live in the
         OS keyring (macOS Keychain / Windows Credential Manager / Linux

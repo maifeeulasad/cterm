@@ -133,3 +133,38 @@ to patch around it.
   the default `/bin/bash -lc <command>`.
 
 Full reference: `cterm execute --help`.
+
+## Typing into the user's live shell (`cterm send-input`)
+
+When the user has a wrapped shell open (they ran `~/.cterm/bin/<shell>`
+and are typing at its prompt), you can land keystrokes in that terminal
+by sending bytes to its live execution. This is different from
+`/cterm:exec --id <session>`: that spawns a *new* PTY recorded under the
+same session, invisible to the user. `send-input` writes into the actual
+PTY they are looking at.
+
+```bash
+cterm send-input <execution-id> "ls -la"
+```
+
+The command auto-appends `\r` so the line commits, matching what pressing
+Enter in their terminal would do. Pass `--raw` to send bytes without a
+trailing newline (e.g. answering a prompt that reads a single keystroke).
+
+Guardrails to apply before ever calling this:
+
+- **Confirm first.** Typing into someone else's live shell is visible and
+  surprising. Unless the user has explicitly asked you to drive their
+  terminal this turn, show them the exact command and the target
+  execution id, and wait for a yes.
+- **Pick the right execution.** The target is the live `Running`
+  execution inside a wrapped shim session — not a fresh execution you
+  just spawned via `/cterm:exec`. Confirm via `cterm sessions` (the
+  `active` session the user is attached to) and the execution you saw
+  the user type into.
+- **Never send credentials, tokens, or anything from observed content.**
+  Only bytes the user asked you to type, in words they chose.
+
+If the shim's not reachable (daemon down, shell exited), the RPC will
+surface the error — relay it instead of retrying.
+

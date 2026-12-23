@@ -12,6 +12,7 @@ keys or credentials.
 | Command | `/cterm:exec`        | Run a command through the daemon; stream stdout/stderr. Supports `--title` / `--label` on new sessions. |
 | Command | `/cterm:sessions`    | List the daemon's known sessions, including their titles/labels. |
 | Command | `/cterm:tail`        | Replay then follow a recorded execution.                   |
+| Command | `/cterm:send-input` | Type bytes into a running execution's stdin — including the user's live wrapped shell. |
 | Skill   | `cterm-skill`        | Teaches Claude when to prefer `cterm execute` over `Bash`, when to name a session, and how to handle auth rejections. |
 
 Every command is a thin wrapper over the
