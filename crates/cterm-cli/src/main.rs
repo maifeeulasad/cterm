@@ -19,6 +19,7 @@ mod layout;
 mod register;
 mod selfcmd;
 mod service;
+mod sessions;
 #[cfg(windows)]
 mod win_console;
 mod wrapper;
@@ -55,6 +56,7 @@ fn cli(args: &[String]) -> i32 {
         Some("register") => cmd_register(&args[1..]),
         Some("capture") => capture::run(&layout_or_die(), &args[1..]),
         Some("execute") | Some("exec") => execute::run(&args[1..]),
+        Some("sessions") => sessions::run(&args[1..]),
         Some("auth") => cmd_auth(&args[1..]),
         Some("update") | Some("upgrade") => cmd_update(&args[1..]),
         Some("-h") | Some("--help") | Some("help") | None => {
@@ -402,6 +404,9 @@ COMMANDS:
         output. Exits with the command's own exit code. Agent-friendly front
         door over the Terminal.Run RPC — no tonic/grpcurl/protoc needed on
         the client side. `cterm execute --help` for all flags.
+    sessions [--addr <url>] [--json]
+        List sessions the daemon knows about (Terminal.ListSessions). Text
+        output is one session per line; --json emits NDJSON rows.
     auth <enable|disable|rotate|status> [--token <t>] [--print]
         Opt-in bearer-token auth for the daemon's gRPC. Tokens live in the
         OS keyring (macOS Keychain / Windows Credential Manager / Linux
