@@ -265,24 +265,68 @@ fn sha256_hex(path: &Path) -> std::io::Result<String> {
     Ok(digest.iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Options parsed from `cterm update [flags]`.
+#[derive(Default, Clone, Copy)]
+pub struct UpdateOpts {
+    /// Report availability and sibling-binary drift, then exit without writing.
+    pub check_only: bool,
+    /// Download and replace even when the local CLI is already at the latest
+    /// release. Useful to repair sibling `cterm-daemon`/`cterm-web` binaries
+    /// that drifted because a previous update couldn't replace them (for
+    /// example, the daemon was running and the file was busy).
+    pub force: bool,
+    /// Bracket the sibling copy with `cterm service disable` / `cterm service
+    /// enable` so a running `cterm-daemon` doesn't hold its file open.
+    pub stop_daemon: bool,
+}
+
 /// `cterm update` / `cterm upgrade` — download the latest release for this
 /// platform, verify it against the published `.sha256`, and replace the running
-/// binary (and the sibling daemon/web binaries) in place. With `check_only`,
-/// only report whether an update is available.
-pub fn update(check_only: bool) -> i32 {
+/// binary (and the sibling daemon/web binaries) in place.
+///
+/// Situations the flags cover:
+///
+/// * CLI is behind the release → downloads and replaces unconditionally.
+/// * CLI is current but a previous run left `cterm-daemon` / `cterm-web`
+///   stale (classically because the daemon was running during the copy) →
+///   rerun with `--force` to redownload and overwrite the siblings; add
+///   `--stop-daemon` to have the command stop and restart the autostart
+///   service around the copy so the file isn't busy.
+/// * Daemon running under the user's own supervisor (not `cterm service`) →
+///   stop it yourself, run `cterm update --force`, start it again.
+pub fn update(opts: UpdateOpts) -> i32 {
     let current = env!("CARGO_PKG_VERSION");
     let Some(latest) = latest_version() else {
         eprintln!("cterm: could not determine the latest version (need curl + network).");
         return 1;
     };
 
-    if !is_newer(&latest, current) {
-        println!("cterm {current} is up to date (latest is {latest}).");
+    let newer = is_newer(&latest, current);
+
+    if opts.check_only {
+        if newer {
+            println!("Update available: {current} -> {latest}");
+        } else {
+            println!("cterm {current} is up to date (latest is {latest}).");
+        }
         return 0;
     }
-    println!("Update available: {current} -> {latest}");
-    if check_only {
+
+    if !newer && !opts.force {
+        println!("cterm {current} is up to date (latest is {latest}).");
+        println!(
+            "If the daemon or web binary drifted (e.g. an earlier update could \
+             not replace them because they were in use), rerun:"
+        );
+        println!("    cterm update --force              # redownloads and overwrites siblings");
+        println!("    cterm update --force --stop-daemon  # also stops and restarts `cterm service`");
         return 0;
+    }
+
+    if newer {
+        println!("Update available: {current} -> {latest}");
+    } else {
+        println!("Forcing re-download of {current} to repair sibling binaries.");
     }
 
     let Some(asset) = platform_asset() else {
@@ -307,11 +351,13 @@ pub fn update(check_only: bool) -> i32 {
         eprintln!("cterm: cannot create temp dir {}: {e}", work.display());
         return 1;
     }
-    let rc = update_in(&exe, asset, &work);
+    let rc = update_in(&exe, asset, &work, &opts);
     let _ = std::fs::remove_dir_all(&work);
     match rc {
         Ok(()) => {
-            println!("Updated to {latest}. Restart any running shims or the daemon to pick it up.");
+            println!(
+                "Updated to {latest}. Restart any running shims or the daemon to pick it up."
+            );
             0
         }
         Err(e) => {
@@ -323,7 +369,7 @@ pub fn update(check_only: bool) -> i32 {
 
 /// The download + verify + replace steps, so the caller can always clean up the
 /// work dir regardless of outcome.
-fn update_in(exe: &Path, asset: &str, work: &Path) -> Result<(), String> {
+fn update_in(exe: &Path, asset: &str, work: &Path, opts: &UpdateOpts) -> Result<(), String> {
     let base = format!("https://github.com/{REPO}/releases/latest/download/{asset}");
     let archive = work.join(asset);
     let sums = work.join(format!("{asset}.sha256"));
@@ -369,6 +415,36 @@ fn update_in(exe: &Path, asset: &str, work: &Path) -> Result<(), String> {
 
     // Replace the sibling daemon/web binaries first (plain copies; they are not
     // the running process). Then atomically replace this running binary.
+    //
+    // If `--stop-daemon` is set, bracket the sibling copy with service
+    // disable/enable so a running `cterm-daemon` doesn't hold its file open.
+    let layout_for_service = Layout::default_home().ok();
+    let stopped_service = if opts.stop_daemon {
+        match layout_for_service.as_ref() {
+            Some(layout) => match service::disable(layout) {
+                Ok(_) => {
+                    println!("Stopped cterm-daemon service for the copy.");
+                    true
+                }
+                Err(e) => {
+                    eprintln!(
+                        "cterm: warning: --stop-daemon asked to stop the service but it failed ({e}); continuing anyway."
+                    );
+                    false
+                }
+            },
+            None => {
+                eprintln!(
+                    "cterm: warning: --stop-daemon could not locate the install layout; continuing without stopping the service."
+                );
+                false
+            }
+        }
+    } else {
+        false
+    };
+
+    let mut failed_siblings: Vec<(PathBuf, std::io::Error)> = Vec::new();
     if let Some(dir) = exe.parent() {
         for b in ["cterm-daemon", "cterm-web"] {
             let src = work.join(bin_name(b));
@@ -377,12 +453,46 @@ fn update_in(exe: &Path, asset: &str, work: &Path) -> Result<(), String> {
             }
             let dst = dir.join(bin_name(b));
             if let Err(e) = std::fs::copy(&src, &dst) {
-                eprintln!(
-                    "cterm: warning: could not update {} ({e}); stop it if running and copy manually.",
-                    dst.display()
-                );
+                failed_siblings.push((dst, e));
             }
         }
+    }
+
+    // Restart the service if we stopped it, regardless of sibling-copy outcome,
+    // so we never leave the user's autostart disabled on our behalf.
+    if stopped_service {
+        if let Some(layout) = layout_for_service.as_ref() {
+            match service::enable(layout) {
+                Ok(_) => println!("Restarted cterm-daemon service."),
+                Err(e) => eprintln!(
+                    "cterm: warning: could not restart cterm-daemon service ({e}); run `cterm service enable` manually."
+                ),
+            }
+        }
+    }
+
+    for (dst, e) in &failed_siblings {
+        eprintln!("cterm: warning: could not update {} ({e}).", dst.display());
+    }
+    if !failed_siblings.is_empty() {
+        let hint_stop = if opts.stop_daemon {
+            "    # --stop-daemon was set; the copy still failed. If the daemon\n    # runs under something other than `cterm service`, stop it there,\n    # then rerun:"
+        } else {
+            "    # Try again with the service bracketing so the file isn't busy:"
+        };
+        eprintln!();
+        eprintln!("To fix this, pick one:");
+        eprintln!("{hint_stop}");
+        if !opts.stop_daemon {
+            eprintln!("    cterm update --force --stop-daemon");
+        }
+        eprintln!("    # Or stop the daemon yourself, then rerun:");
+        eprintln!("    cterm service disable && cterm update --force && cterm service enable");
+        eprintln!("    # Or copy manually from a fresh release archive:");
+        eprintln!(
+            "    #   https://github.com/{REPO}/releases/latest/download/{asset}",
+            asset = platform_asset().unwrap_or("<platform-asset>")
+        );
     }
 
     self_replace::self_replace(&new_cterm).map_err(|e| format!("replacing the running binary: {e}"))

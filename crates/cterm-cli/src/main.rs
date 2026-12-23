@@ -189,17 +189,21 @@ fn cmd_status() -> i32 {
 }
 
 fn cmd_update(args: &[String]) -> i32 {
-    let mut check_only = false;
+    let mut opts = selfcmd::UpdateOpts::default();
     for a in args {
         match a.as_str() {
-            "--check" => check_only = true,
+            "--check" => opts.check_only = true,
+            "--force" => opts.force = true,
+            "--stop-daemon" => opts.stop_daemon = true,
             other => {
-                eprintln!("cterm: update: unknown flag '{other}' (use --check)");
+                eprintln!(
+                    "cterm: update: unknown flag '{other}' (use --check, --force, --stop-daemon)"
+                );
                 return 2;
             }
         }
     }
-    selfcmd::update(check_only)
+    selfcmd::update(opts)
 }
 
 fn cmd_register(args: &[String]) -> i32 {
@@ -388,10 +392,16 @@ COMMANDS:
     service <enable|disable|status>
         Daemon autostart for the current user: systemd --user (Linux),
         a launchd LaunchAgent (macOS), or a Startup entry (Windows).
-    update [--check]  (alias: upgrade)
+    update [--check] [--force] [--stop-daemon]  (alias: upgrade)
         Download the latest release for this platform, verify it against the
         published sha256, and replace this binary (and the sibling daemon/web
         binaries) in place. --check only reports whether an update is available.
+        --force redownloads and overwrites siblings even when the local CLI is
+        already current (useful when an earlier run left `cterm-daemon` or
+        `cterm-web` stale because the file was busy). --stop-daemon brackets
+        the sibling copy with `cterm service disable` / `enable` so a running
+        daemon doesn't hold the file open; it only touches the autostart
+        service — if you run the daemon yourself, stop it manually first.
     link [--system|--user]
         Put the cterm/cterm-daemon/cterm-web binaries next to this one onto a
         bin dir (--user: ~/.local/bin or %LOCALAPPDATA%\\cterm\\bin [default];

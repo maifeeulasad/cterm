@@ -43,7 +43,45 @@ The split exists so you can:
 - Try to overwrite a binary that is currently running — on Linux that's
   `ETXTBSY` ("Text file busy"); on Windows the file is locked.
   `cterm update` reports the failure clearly for each binary it couldn't
-  rewrite and keeps going on the ones it could.
+  rewrite, prints the exact command to recover (see below), and keeps
+  going on the ones it could.
+- Pass `--stop-daemon` yet also run a second cterm-daemon under some
+  other supervisor — that's still your responsibility to stop; the flag
+  only knows about `cterm service`.
+
+## Flags for the busy-binary situation
+
+Since 0.9.6, `cterm update` has two extra flags for the specific case
+where an earlier update left `cterm-daemon` / `cterm-web` stale because
+the files were in use:
+
+- `--force` — redownload and overwrite the siblings even when the local
+  CLI is already at the latest release. By itself, it does not stop the
+  daemon; if the daemon still holds the file, the copy still fails, but
+  the error now spells out the exact next command.
+- `--stop-daemon` — bracket the sibling copy with `cterm service
+  disable` and `cterm service enable`. Only touches the autostart
+  *service* (systemd `--user`, launchd, Windows Startup). If you run
+  `cterm-daemon` under something else (`tmux`, `systemd --system`, a
+  Docker supervisor), stop it there yourself before updating.
+
+Typical recovery after an aborted update leaves the daemon binary stale:
+
+```bash
+cterm update --force --stop-daemon
+```
+
+or, if the daemon isn't under `cterm service`:
+
+```bash
+# Stop the daemon in whatever runs it, then:
+cterm update --force
+# Then start the daemon again.
+```
+
+Running `cterm update` on a current install without `--force` is a
+no-op; it prints the "up to date" line plus the two commands above so
+you don't have to remember them.
 
 ## The intended update flow
 
@@ -117,23 +155,34 @@ copy/symlink would quietly replace it.
 
 **Q: `cterm update` printed "Text file busy" for `cterm-daemon`. Is that
 a problem?**
-A: Only until you restart the daemon. If the file wasn't rewritten, the
-old binary is still on disk and the service keeps running it; on
-Linux, stop the service, re-run `cterm update`, start the service.
+A: Only until you refresh that binary. The old daemon is still on disk
+and the service keeps running it. Easiest fix:
+
+```bash
+cterm update --force --stop-daemon
+```
+
+which stops the service, re-downloads, overwrites the siblings, and
+starts the service again. Or, equivalently, do the three steps by hand:
+`cterm service disable && cterm update --force && cterm service
+enable`. Rerunning plain `cterm update` without `--force` won't help —
+the version check sees the CLI as current and exits.
 
 **Q: After `cterm update`, my web UI still looks old at
 `http://localhost:8088/`.**
 A: Expected if `cterm-web` was running when `cterm update` tried to
-overwrite its binary (same `ETXTBSY` story as the daemon). On Linux:
+overwrite its binary (same `ETXTBSY` story as the daemon). The fastest
+recovery is the same as for the daemon:
 
 ```bash
-systemctl --user stop cterm-web.service
-cterm update              # now succeeds on cterm-web
-systemctl --user start cterm-web.service
+cterm update --force --stop-daemon
 ```
 
-Then hard-reload the tab (Ctrl-Shift-R / Cmd-Shift-R) to bypass the
-cached HTML.
+(`--stop-daemon` currently brackets only the `cterm-daemon` autostart
+service; if your `cterm-web` is also running via its own autostart,
+stop that too before the update and start it again after.) Then
+hard-reload the tab (Ctrl-Shift-R / Cmd-Shift-R) to bypass the cached
+HTML.
 
 **Q: After `cterm update`, my `cterm` on PATH reports the old version.**
 A: Linux/macOS — `cterm link --user` creates symlinks, so your PATH
