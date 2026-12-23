@@ -48,14 +48,14 @@ same way you would a plain `Bash` exit.
   using `Bash`.
 - **Full-screen TUIs that need keyboard focus.** Editors (`vim`, `nano`),
   pagers that lock the terminal (`less` without `--no-init`), curses apps.
-  Direct the user to a wrapped interactive shell and use `/cterm:tail` to
-  watch along.
+  Direct the user to a wrapped interactive shell; if they share the
+  execution id, `/cterm:tail` can follow the recorded stream read-only.
 - **When the daemon isn't up.** `cterm execute` will error with a
   connect-refused. Say so, suggest `cterm doctor` or `cterm service
   enable`, and fall back to `Bash` *only if the user confirms* they want
   the run to go through unrecorded.
 
-## Naming a session (0.6.0+)
+## Naming a session
 
 When you're opening a fresh session for a user-visible task — a build,
 a deploy, a data job that the user may want to find in `cterm-web`
@@ -90,7 +90,7 @@ per command. A reasonable default is "stay in one session until the user
 asks for a new shell". When reusing a session via `--id`, don't repeat
 `--title` / `--label`.
 
-## When the daemon rejects the call (0.6.0+)
+## When the daemon rejects the call
 
 - **`Unauthenticated`**: the operator turned on auth but the token isn't
   wired on this client. Tell them, point at `cterm auth status` and

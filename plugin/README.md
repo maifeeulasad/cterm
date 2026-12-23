@@ -9,7 +9,7 @@ keys or credentials.
 
 | Kind    | Name                 | What it does                                               |
 | ------- | -------------------- | ---------------------------------------------------------- |
-| Command | `/cterm:exec`        | Run a command through the daemon; stream stdout/stderr. Supports `--title` / `--label` on new sessions (0.6.0+). |
+| Command | `/cterm:exec`        | Run a command through the daemon; stream stdout/stderr. Supports `--title` / `--label` on new sessions. |
 | Command | `/cterm:sessions`    | List the daemon's known sessions, including their titles/labels. |
 | Command | `/cterm:tail`        | Replay then follow a recorded execution.                   |
 | Skill   | `cterm-skill`        | Teaches Claude when to prefer `cterm execute` over `Bash`, when to name a session, and how to handle auth rejections. |
