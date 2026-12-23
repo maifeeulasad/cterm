@@ -319,7 +319,9 @@ pub fn update(opts: UpdateOpts) -> i32 {
              not replace them because they were in use), rerun:"
         );
         println!("    cterm update --force              # redownloads and overwrites siblings");
-        println!("    cterm update --force --stop-daemon  # also stops and restarts `cterm service`");
+        println!(
+            "    cterm update --force --stop-daemon  # also stops and restarts `cterm service`"
+        );
         return 0;
     }
 
@@ -355,9 +357,7 @@ pub fn update(opts: UpdateOpts) -> i32 {
     let _ = std::fs::remove_dir_all(&work);
     match rc {
         Ok(()) => {
-            println!(
-                "Updated to {latest}. Restart any running shims or the daemon to pick it up."
-            );
+            println!("Updated to {latest}. Restart any running shims or the daemon to pick it up.");
             0
         }
         Err(e) => {
