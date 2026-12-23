@@ -4,11 +4,16 @@ Last updated: 2026-11-07.
 
 ## Short version
 
-cterm is a **local-first** tool. It runs on your machine, it stores your
-data on your machine, and it talks only to `127.0.0.1` by default. The
+**We collect no data, and we connect to no server.** cterm is a
+**local-first** tool. It runs on your machine, it stores your data on
+your machine, and by default it talks only to `127.0.0.1`. The
 maintainers run **no server, no analytics, no telemetry, and no crash
-reporting**. Nothing is collected or transmitted to us by anything in
-this repository.
+reporting**. Nothing is collected, transmitted to us, or shared with
+any third party by anything in this repository.
+
+This applies to both the cterm CLI/daemon/web binaries and to the
+Claude plugin in `plugin/` — the plugin ships no binaries of its own
+and only drives the already-installed local `cterm` CLI.
 
 ## What cterm handles
 

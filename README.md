@@ -192,6 +192,20 @@ long-running recording isn't cut off and a hand-built binary at
 `~/.local/bin/` isn't quietly replaced. The full flow (stop, sync, start)
 is in [docs/updating.md](docs/updating.md).
 
+## Privacy & terms
+
+cterm is local-first: **we collect no data, and we connect to no
+server.** No telemetry, analytics, or crash reporting; no backend run
+by the maintainers. The daemon binds to `127.0.0.1` by default, your
+recordings live in your own SQLite file, and the Claude plugin in
+`plugin/` ships no binaries — it only drives your local `cterm` CLI.
+
+- [PRIVACY.md](PRIVACY.md) — what data cterm handles (all local) and
+  the two outbound connections it *does* make (GitHub for `cterm
+  update` / version check).
+- [TERMS.md](TERMS.md) — GPL-3.0 licensing recap, no-warranty note,
+  and what "no service" means in practice.
+
 ## Acknowledgements
 
 The Windows host-console raw mode (`cterm-cli`'s `win_console`) adapts the

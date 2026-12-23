@@ -7,9 +7,12 @@ Last updated: 2026-11-07.
 cterm is open-source software released under the GPL-3.0-or-later. You
 may use, study, modify, and redistribute it under that license.
 **There is no service** behind these terms — the maintainers host no
-backend, API, or hosted instance. The "service" each cterm install
+backend, API, hosted instance, or data store. **We collect no data,
+and we connect to no server.** The "service" each cterm install
 provides is one you run yourself, on your own machine, under your own
-control.
+control. The Claude plugin in `plugin/` is covered by these same terms
+and inherits the same "no backend" shape — it ships no binaries and
+drives only your local cterm CLI.
 
 ## The software
 
