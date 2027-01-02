@@ -101,16 +101,30 @@ jobs:
             --css=style.css \
             --output=site/index.html
 
-          # Custom-domain CNAME file. GitHub Pages reads this on publish and
-          # keeps the Settings → Pages custom-domain field in sync with it, so
-          # the value has to match the DNS record above.
-          echo "cterm.maifeeulasad.com" > site/CNAME
-
           # Minimal robots.txt — the page is a mirror of the README, fine to
           # crawl.
           printf 'User-agent: *\nAllow: /\n' > site/robots.txt
 
+          # Custom-domain CNAME: only written when CUSTOM_DOMAIN is set in the
+          # workflow env below. Leave it blank for the first deploy so the
+          # site is reachable at the default maifeeulasad.github.io/cterm/ URL
+          # while the DNS record is still being set up; flip it on once the
+          # CNAME record for cterm.maifeeulasad.com resolves.
+          if [ -n "${CUSTOM_DOMAIN:-}" ]; then
+            echo "$CUSTOM_DOMAIN" > site/CNAME
+          fi
+        env:
+          # Set this to "cterm.maifeeulasad.com" after the DNS record for
+          # cterm.maifeeulasad.com -> maifeeulasad.github.io is live. Leaving
+          # it blank keeps the default github.io URL working.
+          CUSTOM_DOMAIN: ""
+
       - uses: actions/configure-pages@v5
+        with:
+          # Turn Pages on for the repo on first deploy so you do not have to
+          # toggle it by hand in Settings → Pages. No effect once Pages is
+          # already enabled.
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
