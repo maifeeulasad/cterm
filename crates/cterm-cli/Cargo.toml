@@ -38,7 +38,7 @@ terminal_size = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 terminal_size = "0.4"
-windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_Foundation"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Console", "Win32_Foundation"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
