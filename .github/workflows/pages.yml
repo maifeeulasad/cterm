@@ -114,10 +114,11 @@ jobs:
             echo "$CUSTOM_DOMAIN" > site/CNAME
           fi
         env:
-          # Set this to "cterm.maifeeulasad.com" after the DNS record for
-          # cterm.maifeeulasad.com -> maifeeulasad.github.io is live. Leaving
-          # it blank keeps the default github.io URL working.
-          CUSTOM_DOMAIN: ""
+          # DNS record for this hostname -> maifeeulasad.github.io is live
+          # (Cloudflare CNAME, DNS-only / grey cloud). Writing CNAME pins
+          # Pages to serve the site at this domain and triggers the
+          # Let's Encrypt cert provisioning for it.
+          CUSTOM_DOMAIN: "cterm.maifeeulasad.com"
 
       - uses: actions/configure-pages@v5
         with:
