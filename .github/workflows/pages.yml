@@ -96,7 +96,7 @@ jobs:
             --to=html5 \
             --standalone \
             --wrap=none \
-            --metadata title="cterm" \
+            --metadata pagetitle="cterm" \
             --metadata lang="en" \
             --css=style.css \
             --output=site/index.html
