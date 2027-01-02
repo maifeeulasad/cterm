@@ -1,10 +1,38 @@
-# cterm v0.9.1
+# cterm v0.9.8
 
 A terminal integration / shim tool that lets agents observe, record, stream, and
 drive shell command executions **without ever holding the credentials used to
 open the session**.
 
 > Early release. Tri-platform; shared for feedback. Expect rough edges.
+
+## 0.9.8 — security patch + lockfile refresh
+
+Lockfile-only bump — no `Cargo.toml` touched, no behavior change — that
+clears four RustSec advisories and one yanked crate pulled in through
+`keyring`'s Linux Secret Service backend:
+
+- `zbus` 5.19.0 → 5.19.3 — fixes RUSTSEC-2026-0752 (deadlock in a
+  D-Bus service's tree lock), RUSTSEC-2026-0740 (message size / unknown
+  message type can cut a program off from the bus or use up memory),
+  RUSTSEC-2026-0724 (unknown header field cuts a program off from the
+  bus). All three are local D-Bus DoS findings.
+- `zvariant` 5.15.1 → 5.15.3 — fixes RUSTSEC-2026-0741 (untrusted data
+  can use up memory, panic on structure-to-type conversion).
+- `pin-project-lite` 0.2.17 → 0.2.19 — 0.2.17 was yanked upstream.
+
+cterm uses this chain only as a *client* fetching a single credential
+from Secret Service at start, not as a bus service, so the real
+exposure was narrow — but the fixes are free. CI `cargo audit` is green
+after this.
+
+**Release notes change (housekeeping, no impact on binaries).** Starting
+with this release, the GitHub Release body contains **only this
+release's section** instead of the whole `RELEASE_NOTES.md` history.
+Older releases' notes in this file stay as they are — no backfill. Past
+release pages are left alone. `v*` tags are now protected by a GitHub
+ruleset that blocks deletion and non-fast-forward updates, so once a
+release is cut its tag is immutable.
 
 ## 0.9.1 — dependency maintenance
 

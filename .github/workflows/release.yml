@@ -111,10 +111,36 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Extract this release's section from RELEASE_NOTES.md
+        id: notes
+        run: |
+          # Strip the leading "v" from refs/tags/vX.Y.Z to match the "## X.Y.Z"
+          # section headings used in RELEASE_NOTES.md.
+          tag="${GITHUB_REF_NAME#v}"
+          # Take everything from `## <version>` up to (but not including) the
+          # next `## ` heading. Falls back to the whole file if no section
+          # matches, so a missing section never silently produces an empty
+          # release body.
+          awk -v v="$tag" '
+            BEGIN { in_block = 0 }
+            /^## / {
+              if (in_block) { exit }
+              if ($0 ~ "^## " v "([^0-9]|$)") { in_block = 1 }
+            }
+            in_block { print }
+          ' RELEASE_NOTES.md > release_body.md
+          if [ ! -s release_body.md ]; then
+            echo "::warning::no '## $tag' section found in RELEASE_NOTES.md; using the whole file as a fallback"
+            cp RELEASE_NOTES.md release_body.md
+          fi
+          echo "---"
+          head -40 release_body.md
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
         with:
-          body_path: RELEASE_NOTES.md
+          body_path: release_body.md
+          make_latest: "true"
           fail_on_unmatched_files: true
           files: |
             artifacts/*.tar.gz
